@@ -10,11 +10,28 @@
   --accent-donker: #238636;
   --waarschuwing: #d29922;
   --fout: #f85149;
+  /* W21: tekstkleuren en vlakken die los in de regels stonden, nu als token. */
+  --tekst-op-accent: #ffffff;
+  --waarschuwing-tekst: #e3b341;
+  --fout-tekst: #ff7b72;
+  --accent-zacht: rgba(63, 185, 80, 0.14);
+  --code-achtergrond: #090c10;
+  /* Zijmarge van de pagina: 0,75rem laat de setrij genoeg breedte voor de steppers. */
+  --marge: 0.75rem;
 }
 
 * { box-sizing: border-box; }
 
-html { color-scheme: dark; }
+html {
+  color-scheme: dark;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+::selection { background: var(--accent-donker); color: var(--tekst-op-accent); }
+
+/* Zichtbare focusring voor toetsenbord en VoiceOver (W21); tikken toont hem niet. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 body {
   margin: 0;
@@ -36,7 +53,7 @@ textarea { font-size: max(1rem, 1em); }
 button { touch-action: manipulation; }
 
 header {
-  padding: 1rem 1rem 0.5rem;
+  padding: 1rem var(--marge) 0.5rem;
   border-bottom: 1px solid var(--rand);
 }
 
@@ -67,7 +84,7 @@ h2 { font-size: 1.15rem; }
   line-height: 1.35;
 }
 
-main { padding: 0.75rem 1rem 5.5rem; }
+main { padding: 0.75rem var(--marge) 5.5rem; }
 
 /* Uitleg bij een plan of oefening: ingeklapt, één tik om te lezen. */
 .toelichting {
@@ -90,9 +107,11 @@ main { padding: 0.75rem 1rem 5.5rem; }
 .toelichting summary::before { content: "▸ "; }
 .toelichting[open] summary::before { content: "▾ "; }
 .toelichting p { margin: 0 0 0.25rem; white-space: pre-line; }
-main.timer-actief { padding-bottom: 10rem; }
+main.timer-actief { padding-bottom: 12.5rem; }
 
 .icoonknop {
+  display: inline-grid;
+  place-items: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
@@ -115,12 +134,24 @@ main.timer-actief { padding-bottom: 10rem; }
 }
 
 .sync-status[data-soort="goed"] { border-color: var(--accent-donker); color: var(--accent); }
-.sync-status[data-soort="wacht"] { border-color: var(--waarschuwing); color: #e3b341; }
-.sync-status[data-soort="fout"] { border-color: var(--fout); color: #ff7b72; }
+.sync-status[data-soort="wacht"] { border-color: var(--waarschuwing); color: var(--waarschuwing-tekst); }
+.sync-status[data-soort="fout"] { border-color: var(--fout); color: var(--fout-tekst); }
+
+/* Iconen (W21): één lijnstijl, kleur via currentColor. */
+.icoon {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icoon .gevuld { fill: currentColor; stroke: none; }
 
 .oefening {
   margin-bottom: 1rem;
-  padding: 0.75rem;
+  padding: 0.65rem;
   border: 1px solid var(--rand);
   border-radius: 12px;
   background: var(--kaart);
@@ -142,7 +173,7 @@ main.timer-actief { padding-bottom: 10rem; }
 
 .set {
   min-height: 4.4rem;
-  gap: 0.4rem;
+  gap: 0.35rem;
   padding: 0.55rem 0;
   border-top: 1px solid var(--rand);
 }
@@ -166,8 +197,14 @@ main.timer-actief { padding-bottom: 10rem; }
 .set.gedaan button.vink {
   border-color: var(--accent);
   background: var(--accent-donker);
-  color: white;
+  color: var(--tekst-op-accent);
 }
+
+/* W21: de eerstvolgende open set krijgt het accent, gedane sets worden stiller. */
+.set.volgende button.vink { border-color: var(--accent); background: var(--accent-zacht); }
+.set.volgende button.vink.met-label { color: var(--accent); }
+.set.volgende .stepper { border-color: var(--accent-donker); }
+.set.gedaan .stepper { opacity: 0.6; }
 
 .set.opwarm { min-height: 3.2rem; }
 .set.opwarm button.vink { min-width: 2.4rem; min-height: 2.4rem; }
@@ -177,7 +214,7 @@ main.timer-actief { padding-bottom: 10rem; }
 
 .set.overgeslagen { opacity: 0.68; }
 .set.overgeslagen .waarden { text-decoration: line-through; }
-.set.overgeslagen button.overslaan { border-color: var(--waarschuwing); color: #e3b341; }
+.set.overgeslagen button.overslaan { border-color: var(--waarschuwing); color: var(--waarschuwing-tekst); }
 
 .waarden {
   display: flex;
@@ -187,28 +224,70 @@ main.timer-actief { padding-bottom: 10rem; }
   gap: 0.3rem;
 }
 
+/* W21: stepper als één gesegmenteerd blok [− waarde +]. Zonder losse randen en
+   tussenruimtes gaat alle breedte naar de knoppen: ±38 px op 375, ±42 px op 390,
+   44 px vanaf 414. De basis is de breedte van het invoerveld, zodat de
+   resterende ruimte gelijk over beide steppers verdeeld wordt. */
 .stepper {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   min-width: 0;
-  gap: 0.12rem;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--kaart-licht);
 }
-.stepper-kg { flex: 1.25; }
-.stepper-reps { flex: 1; }
+.stepper-kg { flex: 1 1 calc(3rem + 2px); max-width: calc(10rem + 2px); }
+.stepper-reps { flex: 1 1 calc(2rem + 2px); max-width: calc(9rem + 2px); }
+.waarden { justify-content: space-around; }
 
 button.stap {
+  flex: 1 1 0;
   min-width: 1.9rem;
   min-height: 2.75rem;
-  flex-shrink: 0;
-  border: 1px solid var(--rand);
-  border-radius: 8px;
-  background: var(--kaart-licht);
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--tekst);
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   padding: 0;
 }
 
-.waarden input,
+.waarden input {
+  flex: 0 0 auto;
+  width: 2rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-inline: 1px solid var(--rand);
+  border-radius: 0;
+  background: var(--achtergrond);
+  color: var(--tekst);
+  text-align: center;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.waarden input::-webkit-inner-spin-button,
+.waarden input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-kg input { width: 3rem; }
+.stepper :focus-visible { outline-offset: -2px; }
+
+/* Kolomkop boven de werksets; lijnt uit met de steppers (zelfde flexregels). */
+.set-kop {
+  display: flex;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  color: var(--gedempt);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1;
+}
+.set-kop::before { content: ""; flex: 0 0 2.75rem; }
+.set-kop::after { content: ""; flex: 0 0 2.25rem; }
+.set-kop span { text-align: center; }
+
 .veldblok input,
 .veldblok textarea,
 .rust-invoer input {
@@ -219,35 +298,25 @@ button.stap {
   color: var(--tekst);
 }
 
-.waarden input {
-  flex: 1;
-  width: auto;
-  min-width: 2rem;
-  padding: 0.35rem 0.05rem;
-  text-align: center;
-  font-size: 1.05rem;
-}
-
-.stepper-kg input { min-width: 2.9rem; }
-
 .eenheid { color: var(--gedempt); font-size: 0.82rem; }
 
 .set button.overslaan,
 .set button.verwijder {
+  min-width: 2.25rem;
   border: 1px solid var(--rand);
   background: var(--kaart-licht);
   color: var(--gedempt);
   font-size: 0.75rem;
 }
 
-.set button.verwijder { color: #ff7b72; font-size: 1.2rem; }
+.set button.verwijder { color: var(--fout-tekst); font-size: 1.2rem; }
 
 button.secundair,
 button.primair {
   min-height: 3rem;
   padding: 0.7rem 1rem;
   border-radius: 10px;
-  color: white;
+  color: var(--tekst-op-accent);
   font-weight: 650;
 }
 
@@ -307,11 +376,11 @@ button.ronde-vink {
 .ronde-kop.klaar button.ronde-vink {
   border-color: var(--accent);
   background: var(--accent-donker);
-  color: white;
+  color: var(--tekst-op-accent);
 }
 .ronde-kop + .set { border-top: 0; }
 .set button.vink.met-label { color: var(--gedempt); font-size: 0.85rem; font-weight: 700; }
-.set.gedaan button.vink.met-label { color: white; font-size: 1.25rem; }
+.set.gedaan button.vink.met-label { color: var(--tekst-op-accent); font-size: 1.25rem; }
 .superset-extra { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
 .superset-extra .set-toevoegen { margin-top: 0; }
 
@@ -323,30 +392,30 @@ button.ronde-vink {
   margin: 0.6rem 0 0.25rem;
 }
 .oefening-menu > * { min-width: 0; }
-button.gevaar { color: #ff7b72; }
+button.gevaar { color: var(--fout-tekst); }
 
+/* W21: raster van vijf kolommen, alle waarden in beeld. */
 .rpe-rij {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 0.6rem;
   margin-top: 0.6rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--rand);
 }
 
+.rpe-rij > .eenheid { line-height: 2.75rem; }
+
 .rpe-knoppen {
-  display: flex;
-  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.35rem;
-  overflow-x: auto;
-  padding-bottom: 0.15rem;
-  -webkit-overflow-scrolling: touch;
 }
 
 button.rpe-knop {
-  min-width: 2.75rem;
+  min-width: 0;
   min-height: 2.75rem;
-  flex-shrink: 0;
   border: 1px solid var(--rand);
   border-radius: 10px;
   background: var(--kaart-licht);
@@ -357,7 +426,7 @@ button.rpe-knop {
 button.rpe-knop.actief {
   border-color: var(--accent);
   background: var(--accent-donker);
-  color: white;
+  color: var(--tekst-op-accent);
 }
 
 .veldblok {
@@ -379,7 +448,7 @@ button.rpe-knop.actief {
 
 .keuzeblok {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.6rem;
   min-height: 2.75rem; /* het hele label is het tikvlak, niet alleen het vinkje */
   margin-top: 0.75rem;
@@ -390,11 +459,13 @@ button.rpe-knop.actief {
 .keuzeblok input {
   width: 1.35rem;
   height: 1.35rem;
+  margin-top: 0.05rem;
   flex-shrink: 0;
   accent-color: var(--accent);
 }
 
 .keuzeblok input:disabled + span { color: var(--gedempt); }
+.keuzeblok small { display: block; margin-top: 0.15rem; color: var(--gedempt); font-size: 0.82rem; line-height: 1.3; }
 
 .keuzegroep {
   margin: 0.75rem 0 0;
@@ -410,7 +481,7 @@ button.rpe-knop.actief {
 .knoppenrij > * { flex: 1; }
 
 .melding { min-height: 1.3rem; margin-top: 0.75rem; color: var(--gedempt); }
-.melding.fout { color: #ff7b72; }
+.melding.fout { color: var(--fout-tekst); }
 .melding.goed { color: var(--accent); }
 
 .knopgroep { display: flex; gap: 0.5rem; flex-shrink: 0; }
@@ -429,7 +500,7 @@ button.rpe-knop.actief {
   font-size: 0.9rem;
 }
 .banner-knoppen { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
-.banner .icoonknop { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.1rem; }
+.banner .icoonknop .icoon { width: 1.1rem; height: 1.1rem; }
 
 #dashboard-frame {
   width: 100%;
@@ -461,8 +532,8 @@ button.rpe-knop.actief {
   white-space: pre-line;
 }
 .resultaat-status[data-soort="goed"] { border-color: var(--accent-donker); color: var(--accent); }
-.resultaat-status[data-soort="wacht"] { border-color: var(--waarschuwing); color: #e3b341; }
-.resultaat-status[data-soort="fout"] { border-color: var(--fout); color: #ff7b72; }
+.resultaat-status[data-soort="wacht"] { border-color: var(--waarschuwing); color: var(--waarschuwing-tekst); }
+.resultaat-status[data-soort="fout"] { border-color: var(--fout); color: var(--fout-tekst); }
 /* Na elke poging licht het vak kort op: ook een herhaalde, identieke uitkomst is dan te zien. */
 .resultaat-status.flits { animation: status-flits 0.7s ease-out; }
 @keyframes status-flits {
@@ -536,7 +607,7 @@ button.rpe-knop.actief {
   overflow: auto;
   border: 1px solid var(--rand);
   border-radius: 10px;
-  background: #090c10;
+  background: var(--code-achtergrond);
   color: var(--tekst);
   white-space: pre-wrap;
   font-size: 0.78rem;
@@ -547,22 +618,52 @@ footer {
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  padding: 0.75rem var(--marge) calc(0.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--rand);
   background: var(--achtergrond);
 }
 
+/* W21: tijdens de rust is de timer het belangrijkste op het scherm, leesbaar
+   met de telefoon op de bank. De balk loopt vol naar het einde van de rust. */
 .timer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   margin-bottom: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+.timer-rij {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
 
-.timer-label { display: block; color: var(--gedempt); font-size: 0.75rem; }
-.timer strong { font-size: 1.6rem; }
+.timer-label { display: block; color: var(--gedempt); font-size: 0.8rem; }
+.timer strong {
+  display: block;
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.timer.voorbij strong { color: var(--accent); }
 .timer-knoppen { display: flex; gap: 0.5rem; }
+.timer-spoor {
+  height: 6px;
+  margin-top: 0.65rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--kaart-licht);
+}
+.timer-balk {
+  height: 100%;
+  background: var(--accent-donker);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.timer.voorbij .timer-balk { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .timer-balk { transition: none; }
+}
 .timer button { min-height: 2.75rem; padding: 0.5rem 1rem; border: 1px solid var(--rand); border-radius: 8px; background: var(--kaart); color: var(--tekst); }
 
 #afronden { width: 100%; font-size: 1.1rem; }

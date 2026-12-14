@@ -18,8 +18,8 @@
         <div id="plan-toelichting"></div>
       </div>
       <div class="knopgroep">
-        <button id="dashboard-open" type="button" class="icoonknop" aria-label="Dashboard">📊</button>
-        <button id="instellingen-open" type="button" class="icoonknop" aria-label="Instellingen">⚙</button>
+        <button id="dashboard-open" type="button" class="icoonknop" aria-label="Dashboard"><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20v-7M12 20V5M19 20v-11M3 20h18"/></svg></button>
+        <button id="instellingen-open" type="button" class="icoonknop" aria-label="Instellingen"><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
       </div>
     </div>
     <button id="sync-status" type="button" class="sync-status" aria-live="polite">Sync controleren…</button>
@@ -31,7 +31,7 @@
         <span>Er staat een bijgewerkt plan klaar.</span>
         <div class="banner-knoppen">
           <button id="nieuw-plan-laden" type="button" class="secundair compact">Laden</button>
-          <button id="nieuw-plan-sluit" type="button" class="icoonknop" aria-label="Melding sluiten">×</button>
+          <button id="nieuw-plan-sluit" type="button" class="icoonknop" aria-label="Melding sluiten"><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>
       <div id="oefeningen"></div>
@@ -59,7 +59,7 @@
     <section id="instellingen" class="verborgen">
       <div class="sectiekop">
         <h2>Instellingen</h2>
-        <button id="instellingen-sluit" type="button" class="icoonknop" aria-label="Instellingen sluiten">×</button>
+        <button id="instellingen-sluit" type="button" class="icoonknop" aria-label="Instellingen sluiten"><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <p class="notitie">Gebruik een fine-grained PAT met alleen Contents lees- en schrijfrechten voor de privérepo <strong>workout-data</strong>.</p>
       <label class="veldblok" for="github-owner">
@@ -81,18 +81,18 @@
         <legend class="notitie">Rustbel naast een podcast of muziek</legend>
         <label class="keuzeblok" for="audio-modus-playback">
           <input id="audio-modus-playback" type="radio" name="audio-modus" value="playback" checked>
-          <span>Bel gaat vóór (podcast pauzeert de hele rust)</span>
+          <span>Bel gaat vóór<small>Altijd hoorbaar, ook op stil en op slot. De podcast pauzeert de hele rust.</small></span>
         </label>
         <label class="keuzeblok" for="audio-modus-push">
           <input id="audio-modus-push" type="radio" name="audio-modus" value="push">
-          <span>Melding op het slotscherm, podcast speelt door</span>
+          <span>Melding op het slotscherm<small>De podcast speelt door; het geluid volgt de belschakelaar. Eerst hieronder opzetten.</small></span>
         </label>
       </fieldset>
-      <p class="notitie">De bel is altijd hoorbaar, ook op stil en met het scherm op slot, maar pauzeert de podcast de hele rust. De melding doet het omgekeerde: de app speelt zelf niets, dus de podcast loopt door, maar hij volgt wel de belschakelaar van de telefoon. Zet de melding hieronder eerst op. Wisselen tijdens een rust gaat direct in.</p>
+      <p class="notitie">Wisselen tijdens een rust gaat direct in.</p>
       <p id="audio-modus-melding" class="melding" aria-live="polite"></p>
 
       <h3 class="subkop">Melding op slot</h3>
-      <p class="notitie">De bel als pushmelding, verstuurd door een eigen Cloudflare Worker. Die heeft geen audiosessie nodig, dus de podcast speelt door. Opzetten staat in <code>push-worker/README.md</code>. <strong>Let op:</strong> zet de belschakelaar van de telefoon niet op stil — meldingsgeluiden volgen die schakelaar.</p>
+      <p class="notitie">De bel als pushmelding via je eigen Cloudflare Worker; opzetten staat in <code>push-worker/README.md</code>. <strong>Belschakelaar niet op stil:</strong> het meldingsgeluid volgt die.</p>
       <label class="veldblok" for="push-url">
         <span>Worker-URL</span>
         <input id="push-url" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://workout-bel.…workers.dev">
@@ -114,7 +114,7 @@
     <section id="dashboard" class="verborgen">
       <div class="sectiekop">
         <h2>Dashboard</h2>
-        <button id="dashboard-sluit" type="button" class="icoonknop" aria-label="Dashboard sluiten">×</button>
+        <button id="dashboard-sluit" type="button" class="icoonknop" aria-label="Dashboard sluiten"><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <p id="dashboard-status" class="notitie" aria-live="polite"></p>
       <iframe id="dashboard-frame" title="Gezondheid-dashboard" sandbox="allow-scripts"></iframe>
@@ -122,15 +122,20 @@
   </main>
 
   <footer id="log-acties">
-    <div id="timer" class="timer verborgen" aria-live="polite">
-      <div>
-        <span class="timer-label">Rust</span>
-        <strong id="timer-tijd">0:00</strong>
+    <!-- W21: groot getal, leesbaar met de telefoon op de bank, plus een balk.
+         Alleen het label is aria-live; anders leest VoiceOver elke seconde voor. -->
+    <div id="timer" class="timer verborgen">
+      <div class="timer-rij">
+        <div>
+          <span class="timer-label" aria-live="polite">Rust</span>
+          <strong id="timer-tijd" role="timer">0:00</strong>
+        </div>
+        <div class="timer-knoppen">
+          <button id="timer-plus" type="button">+30 s</button>
+          <button id="timer-stop" type="button">Stop rust</button>
+        </div>
       </div>
-      <div class="timer-knoppen">
-        <button id="timer-plus" type="button">+30 s</button>
-        <button id="timer-stop" type="button">Stop rust</button>
-      </div>
+      <div class="timer-spoor" aria-hidden="true"><div id="timer-balk" class="timer-balk"></div></div>
     </div>
     <button id="afronden" type="button" class="primair">Sessie afronden</button>
     <!-- De rustbel loopt via een media-element, niet via Web Audio: alleen zo

@@ -19,6 +19,10 @@ let gestart = null;
 let planBron = "";
 let timerInterval = null;
 let timerEinde = null;
+// Volle lengte van de lopende rust, voor de voortgangsbalk (W21).
+let timerTotaalMs = 0;
+// Per render krijgt alleen de eerste open werkset de markering "volgende" (W21).
+let volgendeSetGemarkeerd = false;
 let keepAliveInterval = null;
 let synchronisatieBezig = false;
 let bezigMetAfronden = false;
@@ -44,6 +48,7 @@ const elementen = {
   afronden: document.getElementById("afronden"),
   timer: document.getElementById("timer"),
   timerTijd: document.getElementById("timer-tijd"),
+  timerBalk: document.getElementById("timer-balk"),
   rustAudio: document.getElementById("rust-audio"),
   resultaatStatus: document.getElementById("resultaat-status"),
   resultaatSync: document.getElementById("resultaat-sync"),
@@ -558,6 +563,11 @@ function maakToelichting(tekst) {
 }
 
 function renderOefeningen() {
+  // Elke tik bouwt de lijst opnieuw op. Zonder dit zou de focus (toetsenbord,
+  // VoiceOver) na elke actie naar het begin van de pagina springen (W21).
+  const actief = document.activeElement;
+  const focusSleutel = actief && elementen.oefeningen.contains(actief) ? actief.dataset.focus : "";
+  volgendeSetGemarkeerd = false;
   elementen.oefeningen.replaceChildren();
 
   if (plan.warming_up?.length) {
@@ -566,10 +576,11 @@ function renderOefeningen() {
     const titel = document.createElement("h2");
     titel.textContent = "Warming-up";
     kaart.appendChild(titel);
-    plan.warming_up.forEach((item) => {
+    plan.warming_up.forEach((item, index) => {
       const regel = document.createElement("div");
       regel.className = "set opwarm" + (item.gedaan ? " gedaan" : "");
-      const vink = maakKnop("✓", "vink", item.gedaan ? "Weer openzetten" : "Afvinken");
+      const vink = maakKnop("✓", "vink", `${item.tekst}: ${item.gedaan ? "weer openzetten" : "afvinken"}`);
+      metFocus(vink, `wu-${index}`);
       vink.addEventListener("click", () => {
         item.gedaan = !item.gedaan;
         zetAfvinktijd(item, item.gedaan);
@@ -589,6 +600,45 @@ function renderOefeningen() {
       ? maakSupersetKaart(blok)
       : maakOefeningKaart(plan.oefeningen[blok.leden[0]], blok.leden[0]));
   });
+
+  werkAfrondenBij();
+  if (focusSleutel) {
+    elementen.oefeningen.querySelector(`[data-focus="${CSS.escape(focusSleutel)}"]`)?.focus({ preventScroll: true });
+  }
+}
+
+// Afronden is de laatste tik van de training. Zolang er sets open staan is het
+// een rustige grijze knop; pas als alles gedaan of overgeslagen is wordt hij
+// de groene hoofdknop (W21).
+function werkAfrondenBij() {
+  const nogOpen = plan.oefeningen.some((oefening) => oefening.sets.some((set) => set.status === "open"));
+  elementen.afronden.classList.toggle("primair", !nogOpen);
+  elementen.afronden.classList.toggle("secundair", nogOpen);
+}
+
+// Vaste sleutel per bedieningselement, zodat renderOefeningen de focus na het
+// opnieuw opbouwen kan terugzetten.
+function metFocus(element, sleutel) {
+  element.dataset.focus = sleutel;
+  return element;
+}
+
+// Kolomkop boven de werksets: welke waarde kg (of lb) is en welke reps.
+// Lijnt uit met de steppers via dezelfde flexregels.
+function maakSetKop(gewichtEenheid) {
+  const kop = document.createElement("div");
+  kop.className = "set-kop";
+  kop.setAttribute("aria-hidden", "true");
+  const waarden = document.createElement("div");
+  waarden.className = "waarden";
+  [["stepper-kg", gewichtEenheid], ["stepper-reps", "reps"]].forEach(([klasse, tekst]) => {
+    const kolom = document.createElement("span");
+    kolom.className = klasse;
+    kolom.textContent = tekst;
+    waarden.appendChild(kolom);
+  });
+  kop.appendChild(waarden);
+  return kop;
 }
 
 function maakOefeningKaart(oefening, oefeningIndex) {
@@ -596,15 +646,17 @@ function maakOefeningKaart(oefening, oefeningIndex) {
   kaart.className = "oefening";
   kaart.appendChild(maakOefeningKop(oefening, oefeningIndex));
 
+  if (oefening.sets.length) kaart.appendChild(maakSetKop(eenheidVan(oefening)));
   oefening.sets.forEach((set, setIndex) => {
     kaart.appendChild(maakSetRegel(oefening, set, oefeningIndex, setIndex));
   });
 
   if (oefening.sets.some((set) => set.status === "gedaan")) {
-    kaart.appendChild(maakRpeRij(oefening));
+    kaart.appendChild(maakRpeRij(oefening, "", oefeningIndex));
   }
 
-  const extraSet = maakKnop("+ Extra set", "secundair breed set-toevoegen");
+  const extraSet = maakKnop("+ Extra set", "secundair breed set-toevoegen", `Extra set ${oefening.naam || "extra oefening"}`);
+  metFocus(extraSet, `e-${oefeningIndex}`);
   extraSet.addEventListener("click", () => voegSetToe(oefening));
   kaart.appendChild(extraSet);
   return kaart;
@@ -629,6 +681,11 @@ function maakSupersetKaart(blok) {
     kaart.appendChild(maakOefeningKop(lid, blok.leden[positie], labels[positie]));
   });
 
+  // Eén kolomkop voor het hele blok; staan de leden in verschillende eenheden,
+  // dan noemt hij ze allebei (de lb-tag staat ook bij de naam).
+  const eenheden = [...new Set(leden.map(eenheidVan))];
+  if (rondes > 0) kaart.appendChild(maakSetKop(eenheden.join("/")));
+
   for (let ronde = 0; ronde < rondes; ronde += 1) {
     kaart.appendChild(maakRondeKop(leden, labels, ronde));
     leden.forEach((lid, positie) => {
@@ -638,13 +695,16 @@ function maakSupersetKaart(blok) {
   }
 
   leden.forEach((lid, positie) => {
-    if (lid.sets.some((set) => set.status === "gedaan")) kaart.appendChild(maakRpeRij(lid, labels[positie]));
+    if (lid.sets.some((set) => set.status === "gedaan")) {
+      kaart.appendChild(maakRpeRij(lid, labels[positie], blok.leden[positie]));
+    }
   });
 
   const extra = document.createElement("div");
   extra.className = "superset-extra";
   leden.forEach((lid, positie) => {
     const knop = maakKnop(`+ Set ${labels[positie]}`, "secundair compact set-toevoegen", `Extra set ${lid.naam}`);
+    metFocus(knop, `e-${blok.leden[positie]}`);
     knop.addEventListener("click", () => voegSetToe(lid));
     extra.appendChild(knop);
   });
@@ -678,6 +738,7 @@ function maakRondeKop(leden, labels, ronde) {
   const namen = inRonde.map((lid) => labels[leden.indexOf(lid)]).join(" en ");
   const knop = maakKnop(klaar ? "✓ Ronde gedaan" : "✓ Ronde afvinken", "ronde-vink",
     klaar ? `Ronde ${ronde + 1} weer openzetten` : `Ronde ${ronde + 1} afvinken: ${namen}`);
+  metFocus(knop, `ronde-${labels[0]}-${ronde}`);
   knop.addEventListener("click", () => {
     if (klaar) {
       gedaan.forEach((set) => { set.status = "open"; zetAfvinktijd(set, false); });
@@ -740,7 +801,10 @@ function maakOefeningKop(oefening, oefeningIndex, label = "") {
     titelvak.appendChild(tag);
   }
   kop.appendChild(titelvak);
-  const menuKnop = maakKnop("⋯", "icoonknop", "Oefeningmenu: verplaatsen, vervangen of eenheid");
+  const menuKnop = maakKnop("", "icoonknop", `Menu ${oefening.naam || "extra oefening"}: verplaatsen, vervangen of eenheid`);
+  menuKnop.appendChild(maakIcoon("menu"));
+  menuKnop.setAttribute("aria-expanded", String(Boolean(oefening.menuOpen)));
+  metFocus(menuKnop, `m-${oefeningIndex}`);
   menuKnop.addEventListener("click", () => {
     oefening.menuOpen = !oefening.menuOpen;
     bewaarEnRender();
@@ -787,10 +851,12 @@ function maakOefeningKop(oefening, oefeningIndex, label = "") {
     lid.appendChild(rustLabel);
   }
 
-  (oefening.opwarm_sets ?? []).forEach((set) => {
+  (oefening.opwarm_sets ?? []).forEach((set, opwarmIndex) => {
     const regel = document.createElement("div");
     regel.className = "set opwarm" + (set.gedaan ? " gedaan" : "");
-    const vink = maakKnop("✓", "vink", set.gedaan ? "Opwarmset weer openzetten" : "Opwarmset afvinken");
+    const vink = maakKnop("✓", "vink",
+      `${oefening.naam}, opwarmset ${opwarmIndex + 1}: ${set.gedaan ? "weer openzetten" : "afvinken"}`);
+    metFocus(vink, `w-${oefeningIndex}-${opwarmIndex}`);
     vink.addEventListener("click", () => {
       set.gedaan = !set.gedaan;
       zetAfvinktijd(set, set.gedaan);
@@ -809,11 +875,11 @@ function maakOefeningMenu(oefening, oefeningIndex) {
   const rij = document.createElement("div");
   rij.className = "oefening-menu";
 
-  const omhoog = maakKnop("↑ Omhoog", "secundair compact");
+  const omhoog = metFocus(maakKnop("↑ Omhoog", "secundair compact"), `mo-${oefeningIndex}-op`);
   omhoog.disabled = !verplaatsDoel(oefeningIndex, -1);
   omhoog.addEventListener("click", () => verplaatsOefening(oefeningIndex, -1));
 
-  const omlaag = maakKnop("↓ Omlaag", "secundair compact");
+  const omlaag = metFocus(maakKnop("↓ Omlaag", "secundair compact"), `mo-${oefeningIndex}-neer`);
   omlaag.disabled = !verplaatsDoel(oefeningIndex, 1);
   omlaag.addEventListener("click", () => verplaatsOefening(oefeningIndex, 1));
 
@@ -890,7 +956,9 @@ function verplaatsOefening(index, richting) {
   bewaarEnRender();
 }
 
-function maakRpeRij(oefening, lidLabel = "") {
+// RPE als raster van vijf kolommen (W21): alle negen waarden in beeld, ook 9
+// tot 10, zonder horizontaal scrollen dat bij elke render terugsprong.
+function maakRpeRij(oefening, lidLabel = "", oefeningIndex = 0) {
   const rij = document.createElement("div");
   rij.className = "rpe-rij";
 
@@ -901,9 +969,13 @@ function maakRpeRij(oefening, lidLabel = "") {
 
   const knoppen = document.createElement("div");
   knoppen.className = "rpe-knoppen";
+  knoppen.setAttribute("role", "group");
+  knoppen.setAttribute("aria-label", `RPE ${oefening.naam || "extra oefening"}`);
   for (let waarde = 6; waarde <= 10; waarde += 0.5) {
-    const knop = maakKnop(String(waarde).replace(".", ","), "rpe-knop" + (oefening.rpe === waarde ? " actief" : ""),
-      lidLabel ? `RPE ${waarde} voor ${oefening.naam}` : `RPE ${waarde}`);
+    const tekst = String(waarde).replace(".", ",");
+    const knop = maakKnop(tekst, "rpe-knop" + (oefening.rpe === waarde ? " actief" : ""), `RPE ${tekst}`);
+    knop.setAttribute("aria-pressed", String(oefening.rpe === waarde));
+    metFocus(knop, `r-${oefeningIndex}-${waarde}`);
     knop.addEventListener("click", () => {
       oefening.rpe = oefening.rpe === waarde ? null : waarde;
       bewaarEnRender();
@@ -918,11 +990,23 @@ function maakSetRegel(oefening, set, oefeningIndex, setIndex, label = "") {
   const regel = document.createElement("div");
   regel.className = `set${set.status === "gedaan" ? " gedaan" : ""}${set.status === "overgeslagen" ? " overgeslagen" : ""}`;
 
+  // De eerste open werkset in schermvolgorde is "volgende": daar staat Eduards
+  // volgende tik, dus die krijgt het accent (W21).
+  if (set.status === "open" && !volgendeSetGemarkeerd) {
+    regel.classList.add("volgende");
+    volgendeSetGemarkeerd = true;
+  }
+
+  // Elke bediening noemt oefening en setnummer, zodat VoiceOver negen keer
+  // "afvinken" uit elkaar kan houden (W21).
+  const wie = `${oefening.naam || "Extra oefening"}, set ${setIndex + 1}`;
+  const focusBasis = `${oefeningIndex}-${setIndex}`;
+
   // In een superset staat het label (A1, A2) in het lege vinkvak: zo is te zien
   // welke oefening de regel is zonder dat er breedte bij moet op 375 px.
-  const vinkActie = set.status === "gedaan" ? "Set weer openzetten" : "Set afvinken";
   const vink = maakKnop(label && set.status !== "gedaan" ? label : "✓", label ? "vink met-label" : "vink",
-    label ? `${vinkActie}: ${oefening.naam}` : vinkActie);
+    `${wie}: ${set.status === "gedaan" ? "weer openzetten" : "afvinken"}`);
+  metFocus(vink, `v-${focusBasis}`);
   vink.addEventListener("click", () => {
     const wordtGedaan = set.status !== "gedaan";
     set.status = wordtGedaan ? "gedaan" : "open";
@@ -933,11 +1017,12 @@ function maakSetRegel(oefening, set, oefeningIndex, setIndex, label = "") {
 
   const waarden = document.createElement("div");
   waarden.className = "waarden";
-  waarden.append(maakStepper(oefening, set, "kg"), maakStepper(oefening, set, "reps"));
+  waarden.append(maakStepper(oefening, set, "kg", wie, focusBasis), maakStepper(oefening, set, "reps", wie, focusBasis));
 
   const actie = set.extra
-    ? maakKnop("×", "verwijder", "Extra set verwijderen")
-    : maakKnop("Skip", "overslaan", set.status === "overgeslagen" ? "Set weer openzetten" : "Set overslaan");
+    ? maakKnop("×", "verwijder", `${wie}: extra set verwijderen`)
+    : maakKnop("Skip", "overslaan", `${wie}: ${set.status === "overgeslagen" ? "overslaan ongedaan maken" : "overslaan"}`);
+  metFocus(actie, `x-${focusBasis}`);
   if (set.extra) {
     actie.addEventListener("click", () => {
       oefening.sets.splice(setIndex, 1);
@@ -996,7 +1081,7 @@ function stapVoor(oefening, veld, basis, richting) {
   return stapKg;
 }
 
-function maakStepper(oefening, set, veld) {
+function maakStepper(oefening, set, veld, wie = "", focusBasis = "") {
   const groep = document.createElement("div");
   groep.className = `stepper stepper-${veld}`;
   const eenheid = veld === "kg" ? eenheidVan(oefening) : "reps";
@@ -1011,19 +1096,22 @@ function maakStepper(oefening, set, veld) {
     bewaarEnRender();
   };
 
-  const minKnop = maakKnop("−", "stap", `${eenheid} verlagen`);
+  const voor = wie ? `${wie}: ` : "";
+  const minKnop = maakKnop("−", "stap", `${voor}${eenheid} verlagen`);
+  metFocus(minKnop, `s-${focusBasis}-${veld}-min`);
   minKnop.addEventListener("click", () => pasAan(-1));
-  const plusKnop = maakKnop("+", "stap", `${eenheid} verhogen`);
+  const plusKnop = maakKnop("+", "stap", `${voor}${eenheid} verhogen`);
+  metFocus(plusKnop, `s-${focusBasis}-${veld}-plus`);
   plusKnop.addEventListener("click", () => pasAan(1));
   const uitgeschakeld = set.status === "overgeslagen";
   minKnop.disabled = uitgeschakeld;
   plusKnop.disabled = uitgeschakeld;
 
-  groep.append(minKnop, maakInvoer(oefening, set, veld, eenheid), plusKnop);
+  groep.append(minKnop, maakInvoer(oefening, set, veld, `${voor}${eenheid}`), plusKnop);
   return groep;
 }
 
-function maakInvoer(oefening, set, veld, eenheid) {
+function maakInvoer(oefening, set, veld, ariaLabel) {
   const gewicht = veld === "kg";
   const input = document.createElement("input");
   input.type = "number";
@@ -1031,7 +1119,7 @@ function maakInvoer(oefening, set, veld, eenheid) {
   input.min = "0";
   input.step = gewicht ? (inLb(oefening) ? "0.5" : "0.1") : "1";
   input.value = (gewicht ? kgNaarScherm(oefening, set.kg) : set[veld]) ?? "";
-  input.setAttribute("aria-label", eenheid);
+  input.setAttribute("aria-label", ariaLabel);
   input.disabled = set.status === "overgeslagen";
   input.addEventListener("input", () => {
     const waarde = getalUitInvoer(input);
@@ -1043,6 +1131,22 @@ function maakInvoer(oefening, set, veld, eenheid) {
 
 function _toonKg(kg) {
   return String(kg).replace(".", ",");
+}
+
+// Iconen als SVG in één lijnstijl, in plaats van emoji of losse tekens (W21).
+// Vaste, eigen markup: er komt geen invoer in.
+const ICONEN = {
+  menu: '<circle cx="5" cy="12" r="1.7" class="gevuld"/><circle cx="12" cy="12" r="1.7" class="gevuld"/><circle cx="19" cy="12" r="1.7" class="gevuld"/>',
+};
+
+function maakIcoon(naam) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icoon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.innerHTML = ICONEN[naam];
+  return svg;
 }
 
 function maakKnop(tekst, className, ariaLabel = "") {
@@ -1116,7 +1220,8 @@ function startTimer(seconden) {
   stopTimer();
   pushHerplannen = false;
   timerEinde = Date.now() + seconden * 1000;
-  elementen.timer.classList.remove("verborgen");
+  timerTotaalMs = seconden * 1000;
+  elementen.timer.classList.remove("verborgen", "voorbij");
   document.querySelector("main").classList.add("timer-actief");
   elementen.timer.querySelector(".timer-label").textContent = "Rust";
   werkTimerBij();
@@ -1136,11 +1241,16 @@ function startTimer(seconden) {
 }
 
 function werkTimerBij() {
-  const resterend = Math.max(0, Math.ceil((timerEinde - Date.now()) / 1000));
+  const overMs = Math.max(0, timerEinde - Date.now());
+  const resterend = Math.ceil(overMs / 1000);
   elementen.timerTijd.textContent = formatteerTijd(resterend);
+  // Voortgangsbalk (W21): loopt vol naar het einde van de rust.
+  const voortgang = timerTotaalMs > 0 ? 1 - overMs / timerTotaalMs : 1;
+  elementen.timerBalk.style.transform = `scaleX(${Math.min(1, Math.max(0, voortgang))})`;
   if (resterend === 0) {
     window.clearInterval(timerInterval);
     timerInterval = null;
+    elementen.timer.classList.add("voorbij");
     elementen.timer.querySelector(".timer-label").textContent = "Rust voorbij";
     // Speelt het media-element, dan zit de bel daar al in; anders alsnog
     // via Web Audio, zodat de desktop en oudere browsers niet stil blijven.
@@ -1151,7 +1261,12 @@ function werkTimerBij() {
 
 function verlengTimer(seconden) {
   if (!timerEinde) return;
+  // Na "Rust voorbij" begint de balk opnieuw met alleen de verlenging;
+  // midden in een rust wordt de verlenging bij de volle lengte opgeteld.
+  const wasVoorbij = timerEinde <= Date.now();
   timerEinde = Math.max(Date.now(), timerEinde) + seconden * 1000;
+  timerTotaalMs = wasVoorbij ? seconden * 1000 : timerTotaalMs + seconden * 1000;
+  elementen.timer.classList.remove("voorbij");
   elementen.timer.querySelector(".timer-label").textContent = "Rust";
   if (!timerInterval) timerInterval = window.setInterval(werkTimerBij, 250);
   werkTimerBij();
@@ -1164,7 +1279,10 @@ function stopTimer() {
   window.clearInterval(timerInterval);
   timerInterval = null;
   timerEinde = null;
+  timerTotaalMs = 0;
   elementen.timer.classList.add("verborgen");
+  elementen.timer.classList.remove("voorbij");
+  elementen.timerBalk.style.transform = "scaleX(0)";
   document.querySelector("main").classList.remove("timer-actief");
   stopAudioKeepAlive();
   stopRustAudio();

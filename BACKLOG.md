@@ -252,6 +252,30 @@ Eduard wil per oefening zien wat hij de vorige keer deed en wat er nu verandert.
 
 Geen horizontale scroll, geen consolefouten. Niet getest op de iPhone zelf.
 
+## W21 — Designaudit (impeccable): hiërarchie, RPE, rusttimer, toegankelijkheid ✅ gebouwd (2026-12-14, Opus, v0.17.0)
+
+Eduard liet de impeccable-skill (pbakaus, v4.13.8; project-skill in `Workout/.claude/skills/impeccable`, zonder engine en hooks) over de app lopen. De audit scoorde 15/20, de critique 30/40: functioneel sterk, maar tijdens het trainen kreeg het verkeerde de nadruk. Alleen weergave en toegankelijkheid zijn gewijzigd. Datacontract en gedrag zijn gelijk gebleven.
+
+- **F1, hiërarchie:** de eerste open werkset in schermvolgorde krijgt een groen vinkvak en groene steppers ("volgende"); gedane sets worden stiller (steppers op 60%). "Sessie afronden" is grijs zolang er sets open staan en wordt pas groen als alles gedaan of overgeslagen is. De bevestiging bij open sets blijft.
+- **F2, RPE:** een raster van vijf kolommen in plaats van een scrollrij. Alle negen waarden staan in beeld, ook 9–10. De rij sprong na elke tik terug naar het begin omdat de lijst opnieuw wordt opgebouwd; dat kan niet meer.
+- **F3, rusttimer:** het getal is 3,25 rem (was 1,6) met een voortgangsbalk die volloopt. Bij "Rust voorbij" worden getal en balk groen. "+30 s" telt op bij de volle lengte, of begint opnieuw als de rust al voorbij was.
+- **F4, steppers:** één gesegmenteerd blok `[− waarde +]` zonder losse randen; de zijmarge van de pagina is 0,75 rem (token `--marge`), Skip 36 px breed. Knoppen: 30 → 37 px op 375, 41 px op 390, 44 px vanaf 414. Boven de werksets staat een kolomkop "kg/lb · reps", uitgelijnd met dezelfde flexregels.
+- **F5, toegankelijkheid:** elke bediening noemt oefening en setnummer ("Back squat, set 2: afvinken"). De focus komt na het opnieuw opbouwen terug op hetzelfde element (`data-focus`). Er is een zichtbare focusring en RPE heeft `aria-pressed`. De timer is niet meer in zijn geheel `aria-live`: alleen het label, zodat VoiceOver niet elke seconde voorleest.
+- **Klein:** de iconen 📊/⚙/×/⋯ zijn nu SVG in één lijnstijl. Losse kleuren zijn tokens geworden (`--fout-tekst`, `--waarschuwing-tekst`, `--tekst-op-accent`, …). Selectie en caret volgen het accent. De uitleg bij Geluid en Melding op slot is ingekort tot een korte regel per keuze, met dezelfde feiten. "Skip" blijft: een Nederlands woord past niet in 36 px.
+
+**Bewust niet:** een eigen visuele identiteit. De kleuren zijn nog die van GitHub Dark. Dat is een ontwerpkeuze voor later (`/impeccable init` → PRODUCT.md en DESIGN.md).
+
+**Getest** in Chromium op 390×844 en 375×812 met het voorbeeldplan, plus een kunstmatige superset met één lid in lb:
+- geen horizontale scroll, geen consolefouten;
+- kolomkop exact boven de steppers;
+- afvinken verschuift "volgende" en start de grote timer;
+- RPE 9 kiesbaar, met `aria-pressed`;
+- focus terug na tik op +;
+- de balk bij +30 s en bij "Rust voorbij";
+- afronden wordt groen als alles is overgeslagen en weer grijs na heropenen.
+
+Niet getest op de iPhone zelf, en audio en push niet opnieuw.
+
 ## W6 — Later / ideeën
 
 - Plate calculator (welke schijven op de stang).
