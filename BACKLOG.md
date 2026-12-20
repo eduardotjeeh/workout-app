@@ -309,7 +309,7 @@ Niet getest op de iPhone zelf, en audio en push niet opnieuw. Daar nalopen: "102
 
 **Keuze voor later:** de stang scrolt nu mee weg met de kop. Vast bovenin kan ook, maar kost hoogte.
 
-**Nog te doen:** het dashboard heeft nog zijn eigen kleuren (`Gezondheid/scripts/dashboard_sjabloon.html`, in de hub).
+**Niet gedaan:** het dashboard in deze stijl. Eduard gebruikt het niet (2026-12-20).
 
 ## W6 — Later / ideeën
 
