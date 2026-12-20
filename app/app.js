@@ -49,6 +49,7 @@ const elementen = {
   timer: document.getElementById("timer"),
   timerTijd: document.getElementById("timer-tijd"),
   timerBalk: document.getElementById("timer-balk"),
+  stang: document.getElementById("stang"),
   rustAudio: document.getElementById("rust-audio"),
   resultaatStatus: document.getElementById("resultaat-status"),
   resultaatSync: document.getElementById("resultaat-sync"),
@@ -133,6 +134,9 @@ function stelGebeurtenissenIn() {
     else openInstellingen();
   });
   elementen.sessieNotitie.addEventListener("input", () => bewaarConcept(true));
+  // iOS past :active pas toe als er ergens naar touchstart geluisterd wordt; zo
+  // licht een knop op onder je vinger (W23).
+  document.addEventListener("touchstart", () => {}, { passive: true });
   elementen.sessieNotitie.addEventListener("focus", () => {
     setTimeout(() => elementen.sessieNotitie.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
   });
@@ -365,20 +369,19 @@ function richtingVan(wijziging) {
   return wijziging;
 }
 
-// Het label naast "Vorige …": ▲ +5 lb, +1 rep/set, −1 set, zelfde, nieuw. Een
+// Het label naast "Vorige …": +5 lb, +1 rep/set, −1 set, zelfde, nieuw. Een
 // stap terug staat er neutraal bij; die is bijna altijd gepland.
 function wijzigingTekst(oefening, wijziging, verschil, sets) {
   const teken = richtingVan(wijziging) === "op" ? "+" : "−";
-  const pijl = richtingVan(wijziging) === "op" ? "▲ " : "";
   if (wijziging === "kg_op" || wijziging === "kg_af") {
     const waarde = inLb(oefening) ? Math.round((verschil / KG_PER_LB) * 2) / 2 : verschil;
-    return `${pijl}${teken}${_toonKg(waarde)} ${eenheidVan(oefening)}`;
+    return `${teken}${_toonKg(waarde)} ${eenheidVan(oefening)}`;
   }
-  if (wijziging === "sets_op" || wijziging === "sets_af") return `${pijl}${teken}${verschil} set${verschil === 1 ? "" : "s"}`;
+  if (wijziging === "sets_op" || wijziging === "sets_af") return `${teken}${verschil} set${verschil === 1 ? "" : "s"}`;
   if (wijziging === "reps_op" || wijziging === "reps_af") {
     const opTop = bovenste(sets).reps.length;
-    if (opTop > 1 && verschil % opTop === 0) return `${pijl}${teken}${verschil / opTop} rep/set`;
-    return `${pijl}${teken}${verschil} rep${verschil === 1 ? "" : "s"}`;
+    if (opTop > 1 && verschil % opTop === 0) return `${teken}${verschil / opTop} rep/set`;
+    return `${teken}${verschil} rep${verschil === 1 ? "" : "s"}`;
   }
   return wijziging === "gelijk" ? "zelfde" : "nieuw";
 }
@@ -579,7 +582,7 @@ function renderOefeningen() {
     plan.warming_up.forEach((item, index) => {
       const regel = document.createElement("div");
       regel.className = "set opwarm" + (item.gedaan ? " gedaan" : "");
-      const vink = maakKnop("✓", "vink", `${item.tekst}: ${item.gedaan ? "weer openzetten" : "afvinken"}`);
+      const vink = maakVink(item.gedaan, "", `${item.tekst}: ${item.gedaan ? "weer openzetten" : "afvinken"}`);
       metFocus(vink, `wu-${index}`);
       vink.addEventListener("click", () => {
         item.gedaan = !item.gedaan;
@@ -602,6 +605,7 @@ function renderOefeningen() {
   });
 
   werkAfrondenBij();
+  werkStangBij();
   if (focusSleutel) {
     elementen.oefeningen.querySelector(`[data-focus="${CSS.escape(focusSleutel)}"]`)?.focus({ preventScroll: true });
   }
@@ -609,11 +613,33 @@ function renderOefeningen() {
 
 // Afronden is de laatste tik van de training. Zolang er sets open staan is het
 // een rustige grijze knop; pas als alles gedaan of overgeslagen is wordt hij
-// de groene hoofdknop (W21).
+// de lichte hoofdknop (W21).
 function werkAfrondenBij() {
   const nogOpen = plan.oefeningen.some((oefening) => oefening.sets.some((set) => set.status === "open"));
   elementen.afronden.classList.toggle("primair", !nogOpen);
   elementen.afronden.classList.toggle("secundair", nogOpen);
+}
+
+// Schijfkleur (W23): blauw, geel, groen, op volgorde in de training. Buren en de
+// leden van een superset verschillen zo altijd van kleur, net als hun A1/A2-label
+// verhuist de kleur mee als de volgorde wijzigt. Alleen weergave: niets hiervan
+// komt in het plan of de sessie.
+function kleurKlasse(oefeningIndex) {
+  return `kleur-${oefeningIndex % 3}`;
+}
+
+// De stang (W23): één schijf per werkset. De schijven blijven staan en wisselen
+// alleen van klasse, zodat een set die je afvinkt zichtbaar omhoog komt.
+function werkStangBij() {
+  const schijven = plan.oefeningen.flatMap((oefening, index) => oefening.sets.map((set, setIndex) =>
+    `${kleurKlasse(index)}${index > 0 && setIndex === 0 ? " start" : ""}${set.status === "open" ? "" : ` ${set.status}`}`));
+  const { stang } = elementen;
+  while (stang.children.length > schijven.length) stang.lastElementChild.remove();
+  while (stang.children.length < schijven.length) stang.appendChild(document.createElement("i"));
+  schijven.forEach((klasse, index) => { stang.children[index].className = klasse; });
+  const gedaan = plan.oefeningen.flatMap((oefening) => oefening.sets).filter((set) => set.status === "gedaan").length;
+  stang.setAttribute("aria-label", `${gedaan} van ${schijven.length} sets gedaan`);
+  stang.classList.toggle("verborgen", schijven.length === 0);
 }
 
 // Vaste sleutel per bedieningselement, zodat renderOefeningen de focus na het
@@ -736,8 +762,11 @@ function maakRondeKop(leden, labels, ronde) {
   const klaar = open.length === 0;
   if (klaar) kop.classList.add("klaar");
   const namen = inRonde.map((lid) => labels[leden.indexOf(lid)]).join(" en ");
-  const knop = maakKnop(klaar ? "✓ Ronde gedaan" : "✓ Ronde afvinken", "ronde-vink",
+  const knop = maakIcoonKnop("vink", klaar ? "Ronde gedaan" : "Ronde afvinken", "ronde-vink",
     klaar ? `Ronde ${ronde + 1} weer openzetten` : `Ronde ${ronde + 1} afvinken: ${namen}`);
+  // De rijen komen na deze kop: is "volgende" nog niet vergeven, dan zit die in
+  // deze ronde en is dit de snelste volgende tik (W23).
+  if (!klaar && !volgendeSetGemarkeerd) knop.classList.add("volgende");
   metFocus(knop, `ronde-${labels[0]}-${ronde}`);
   knop.addEventListener("click", () => {
     if (klaar) {
@@ -764,7 +793,7 @@ function supersetOmschrijving(leden, rondes) {
 // met het label (A1, A2) ervoor.
 function maakOefeningKop(oefening, oefeningIndex, label = "") {
   const lid = document.createElement("div");
-  lid.className = "oefening-lid";
+  lid.className = `oefening-lid ${kleurKlasse(oefeningIndex)}`;
   lid.dataset.oefeningIndex = String(oefeningIndex);
 
   const kop = document.createElement("div");
@@ -856,7 +885,7 @@ function maakOefeningKop(oefening, oefeningIndex, label = "") {
   (oefening.opwarm_sets ?? []).forEach((set, opwarmIndex) => {
     const regel = document.createElement("div");
     regel.className = "set opwarm" + (set.gedaan ? " gedaan" : "");
-    const vink = maakKnop("✓", "vink",
+    const vink = maakVink(set.gedaan, "",
       `${oefening.naam}, opwarmset ${opwarmIndex + 1}: ${set.gedaan ? "weer openzetten" : "afvinken"}`);
     metFocus(vink, `w-${oefeningIndex}-${opwarmIndex}`);
     vink.addEventListener("click", () => {
@@ -877,25 +906,25 @@ function maakOefeningMenu(oefening, oefeningIndex) {
   const rij = document.createElement("div");
   rij.className = "oefening-menu";
 
-  const omhoog = metFocus(maakKnop("↑ Omhoog", "secundair compact"), `mo-${oefeningIndex}-op`);
+  const omhoog = metFocus(maakIcoonKnop("op", "Omhoog", "secundair compact"), `mo-${oefeningIndex}-op`);
   omhoog.disabled = !verplaatsDoel(oefeningIndex, -1);
   omhoog.addEventListener("click", () => verplaatsOefening(oefeningIndex, -1));
 
-  const omlaag = metFocus(maakKnop("↓ Omlaag", "secundair compact"), `mo-${oefeningIndex}-neer`);
+  const omlaag = metFocus(maakIcoonKnop("neer", "Omlaag", "secundair compact"), `mo-${oefeningIndex}-neer`);
   omlaag.disabled = !verplaatsDoel(oefeningIndex, 1);
   omlaag.addEventListener("click", () => verplaatsOefening(oefeningIndex, 1));
 
   rij.append(omhoog, omlaag);
 
   if (oefening.extra) {
-    const verwijder = maakKnop("× Weg", "secundair compact gevaar", "Extra oefening verwijderen");
+    const verwijder = maakIcoonKnop("kruis", "Weg", "secundair compact gevaar", "Extra oefening verwijderen");
     verwijder.addEventListener("click", () => {
       plan.oefeningen.splice(oefeningIndex, 1);
       bewaarEnRender();
     });
     rij.appendChild(verwijder);
   } else if (oefening.vervangen_van) {
-    const herstel = maakKnop("↺ Origineel", "secundair compact", "Vervanging ongedaan maken");
+    const herstel = maakIcoonKnop("herstel", "Origineel", "secundair compact", "Vervanging ongedaan maken");
     herstel.addEventListener("click", () => {
       oefening.naam = oefening.vervangen_van;
       delete oefening.vervangen_van;
@@ -904,7 +933,7 @@ function maakOefeningMenu(oefening, oefeningIndex) {
     });
     rij.appendChild(herstel);
   } else {
-    const vervang = maakKnop("⇄ Vervangen", "secundair compact", "Oefening vervangen (machine bezet)");
+    const vervang = maakIcoonKnop("wissel", "Vervangen", "secundair compact", "Oefening vervangen (machine bezet)");
     vervang.addEventListener("click", () => {
       oefening.vervangen_van = oefening.naam;
       oefening.menuOpen = false;
@@ -918,7 +947,7 @@ function maakOefeningMenu(oefening, oefeningIndex) {
   // Kg of lb, bijvoorbeeld als een vervanging op een stapel staat. Dumbbells blijven kg.
   if (oefening.stap_kg !== "dumbbell") {
     const naarLb = !inLb(oefening);
-    const eenheid = maakKnop(naarLb ? "⇄ lb" : "⇄ kg", "secundair compact",
+    const eenheid = maakIcoonKnop("wissel", naarLb ? "Naar lb" : "Naar kg", "secundair compact",
       naarLb ? "Gewicht in ponden tonen" : "Gewicht in kilo tonen");
     eenheid.addEventListener("click", () => {
       if (naarLb) oefening.eenheid = "lb";
@@ -969,7 +998,7 @@ function rpeNaamTekst(oefening) {
 // 15-12 tot omgewisselde waarden.
 function maakRpeRij(oefening, lidLabel = "", oefeningIndex = 0) {
   const rij = document.createElement("div");
-  rij.className = lidLabel ? "rpe-rij met-naam" : "rpe-rij";
+  rij.className = `rpe-rij ${kleurKlasse(oefeningIndex)}`;
 
   if (lidLabel) {
     const kop = document.createElement("div");
@@ -1011,7 +1040,7 @@ function maakRpeRij(oefening, lidLabel = "", oefeningIndex = 0) {
 
 function maakSetRegel(oefening, set, oefeningIndex, setIndex, label = "") {
   const regel = document.createElement("div");
-  regel.className = `set${set.status === "gedaan" ? " gedaan" : ""}${set.status === "overgeslagen" ? " overgeslagen" : ""}`;
+  regel.className = `set ${kleurKlasse(oefeningIndex)}${set.status === "open" ? "" : ` ${set.status}`}`;
 
   // De eerste open werkset in schermvolgorde is "volgende": daar staat Eduards
   // volgende tik, dus die krijgt het accent (W21).
@@ -1027,7 +1056,7 @@ function maakSetRegel(oefening, set, oefeningIndex, setIndex, label = "") {
 
   // In een superset staat het label (A1, A2) in het lege vinkvak: zo is te zien
   // welke oefening de regel is zonder dat er breedte bij moet op 375 px.
-  const vink = maakKnop(label && set.status !== "gedaan" ? label : "✓", label ? "vink met-label" : "vink",
+  const vink = maakVink(set.status === "gedaan", label,
     `${wie}: ${set.status === "gedaan" ? "weer openzetten" : "afvinken"}`);
   metFocus(vink, `v-${focusBasis}`);
   vink.addEventListener("click", () => {
@@ -1043,7 +1072,7 @@ function maakSetRegel(oefening, set, oefeningIndex, setIndex, label = "") {
   waarden.append(maakStepper(oefening, set, "kg", wie, focusBasis), maakStepper(oefening, set, "reps", wie, focusBasis));
 
   const actie = set.extra
-    ? maakKnop("×", "verwijder", `${wie}: extra set verwijderen`)
+    ? maakIcoonKnop("kruis", "", "verwijder", `${wie}: extra set verwijderen`)
     : maakKnop("Skip", "overslaan", `${wie}: ${set.status === "overgeslagen" ? "overslaan ongedaan maken" : "overslaan"}`);
   metFocus(actie, `x-${focusBasis}`);
   if (set.extra) {
@@ -1160,6 +1189,12 @@ function _toonKg(kg) {
 // Vaste, eigen markup: er komt geen invoer in.
 const ICONEN = {
   menu: '<circle cx="5" cy="12" r="1.7" class="gevuld"/><circle cx="12" cy="12" r="1.7" class="gevuld"/><circle cx="19" cy="12" r="1.7" class="gevuld"/>',
+  vink: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  kruis: '<path d="M6 6l12 12M18 6L6 18"/>',
+  op: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  neer: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  wissel: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  herstel: '<path d="M4 5v5h5M4.5 10a8 8 0 1 1-.4 4"/>',
 };
 
 function maakIcoon(naam) {
@@ -1178,6 +1213,24 @@ function maakKnop(tekst, className, ariaLabel = "") {
   knop.className = className;
   knop.textContent = tekst;
   if (ariaLabel) knop.setAttribute("aria-label", ariaLabel);
+  return knop;
+}
+
+function maakIcoonKnop(icoon, tekst, className, ariaLabel = "") {
+  const knop = maakKnop(tekst, className, ariaLabel);
+  knop.prepend(maakIcoon(icoon));
+  return knop;
+}
+
+// Vinkvak als schijf (W23): leeg is een ring met een gat (getekend in CSS), in
+// een superset staat het label erin, gedaan is een dichte schijf met een vinkje.
+function maakVink(gedaan, label, ariaLabel) {
+  const knop = maakKnop(gedaan ? "" : label, "vink", ariaLabel);
+  if (gedaan) {
+    const icoon = maakIcoon("vink");
+    icoon.classList.add("dik");
+    knop.appendChild(icoon);
+  }
   return knop;
 }
 
@@ -1971,6 +2024,7 @@ async function rondSessieAf() {
 
   localStorage.removeItem(OPSLAG.concept);
   stopTimer();
+  werkStangBij();
   toonVergelijking();
   elementen.sessieJson.textContent = JSON.stringify(sessie, null, 2);
   elementen.logscherm.classList.add("verborgen");
@@ -2265,7 +2319,7 @@ async function openDashboard() {
 
   const instellingen = leesInstellingen();
   if (!instellingen) {
-    if (!cache) elementen.dashboardStatus.textContent = "Stel eerst GitHub in (⚙) om het dashboard op te halen.";
+    if (!cache) elementen.dashboardStatus.textContent = "Stel eerst GitHub in bij Instellingen om het dashboard op te halen.";
     return;
   }
   elementen.dashboardStatus.textContent = cache ? `Versie van ${cache.opgehaald} · bijwerken…` : "Dashboard ophalen…";
@@ -2395,9 +2449,9 @@ function werkResultaatSyncBij(aantal) {
     knopUit = true;
   } else if (aantal === 0) {
     const om = tijd({ hour: "2-digit", minute: "2-digit" });
-    tekst = `✓ Gesynchroniseerd met workout-data${om ? ` om ${om}` : ""}.`;
+    tekst = `Gesynchroniseerd met workout-data${om ? ` om ${om}` : ""}.`;
     soort = "goed";
-    knop = "✓ Gesynchroniseerd";
+    knop = "Gesynchroniseerd";
     knopUit = true;
   } else if (!leesInstellingen()) {
     tekst = "Alleen lokaal opgeslagen: GitHub is nog niet ingesteld.";

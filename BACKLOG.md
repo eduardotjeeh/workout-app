@@ -285,14 +285,31 @@ Op 15-12 stonden de RPE's van curl en pushdown omgewisseld in de sessie (gemeld 
 
 **Getest** in Chromium op 375 px met curl + pushdown als superset en een losse crunch: RPE 10, 9 en 8 kwamen elk bij de juiste oefening in de sessie-JSON; de lange pushdown-naam loopt door op een tweede regel. Geen horizontale scroll, geen consolefouten. Niet getest op de iPhone zelf.
 
-## W23 — Eigen visuele stijl (gewenst, nog niet begonnen)
+## W23 — Eigen visuele stijl: Schijven ✅ gebouwd (2026-12-20, Opus, v0.18.0)
 
-Eduard wil een eigen visuele stijl in plaats van de GitHub Dark-kleuren (besluit 2026-12-20). Aanpak: eerst de richting kiezen en vastleggen met `/impeccable init` (PRODUCT.md en DESIGN.md), daarna pas bouwen.
+Eduard wilde een eigen stijl in plaats van de GitHub Dark-kleuren en koos uit drie uitgewerkte richtingen voor *Schijven* (de andere twee: *Stapel* en *Zaal*). De regels staan in `DESIGN.md`, de productkern in `PRODUCT.md`.
 
-- Blijft donker: een lichte modus is niet nodig.
-- Datacontract en gedrag blijven gelijk, net als de winst van W21 (contrast, tikvlakken, focus, "volgende"-accent).
-- Geen framework of build-stap. Een eventueel lettertype staat lokaal in `app/` en in `APP_BESTANDEN` van `sw.js`, zodat het offline werkt.
-- Ook meenemen: `theme-color` in `index.html`, de kleuren in `manifest.webmanifest`, de iconen, en het dashboard (eigen kleuren, gegenereerd door de hub).
+- **Schijfkleur per oefening:** blauw, geel, groen op volgorde. Vinkvak, A1/A2-label en gekozen RPE delen die kleur, zodat de leden van een superset niet meer te verwisselen zijn (vervolg op W22). De kleur volgt uit de plek in de training; niets ervan komt in het plan of de sessie.
+- **De stang:** bovenin één schijf per werkset, die omhoog komt als je de set afvinkt. Voor VoiceOver: "3 van 15 sets gedaan".
+- **Vorm:** pilvormige knoppen, ronde vinkvakken, vlakken in toon in plaats van lijnen. Crème is de actiekleur; groen, oranje en rood zijn alleen nog status.
+- **Letter:** `ui-rounded` (SF Pro Rounded op de iPhone), dus geen download.
+- **Iconen:** losse tekens (✓, ×, ⇄, ↺, ▲, ⚙) zijn SVG geworden of weggelaten. Het app-icoon heeft de schijfkleuren.
+- **Contract en gedrag:** ongewijzigd.
+
+Het hulpprogramma van de impeccable-skill is niet gebruikt; de loting van stijlen en de automatische detector zijn dus overgeslagen.
+
+**Getest** in Chromium op 390 en 375 px met een testplan (warming-up, opwarmsets, lange naam, lb, superset):
+- afvinken, overslaan, RPE, ronde in één tik, menu, vervangen, extra oefening, afronden;
+- resultaatscherm, instellingen, leeg dashboard en de banner voor een bijgewerkt plan;
+- geen horizontale scroll; tekstcontrast overal minstens 4,5:1, ringen minstens 3:1; stepperknoppen 37 px breed op 375, zoals in W21.
+
+Een onafhankelijke eindreview leverde vier correcties op, alle verwerkt: ruimte voor gewichten als "102,5", het getalvak weer 44 px hoog, oplichtende knoppen op iOS en een dubbele VoiceOver-toestand bij Skip. Daarnaast licht de ronde met de volgende set op.
+
+Niet getest op de iPhone zelf, en audio en push niet opnieuw. Daar nalopen: "102,5" in het kg-veld en het oplichten van een knop bij een tik.
+
+**Keuze voor later:** de stang scrolt nu mee weg met de kop. Vast bovenin kan ook, maar kost hoogte.
+
+**Nog te doen:** het dashboard heeft nog zijn eigen kleuren (`Gezondheid/scripts/dashboard_sjabloon.html`, in de hub).
 
 ## W6 — Later / ideeën
 
