@@ -172,7 +172,7 @@ De hub plant sinds blok 8/9 een curl + pushdown-superset in B, en vanaf 2026-10-
 - *Overig:* sessieherstel na herladen behoudt het blok. Vervangen binnen het blok focust het naamveld. Geen horizontale scroll (alleen de RPE-strook scrolt binnen zichzelf, zoals sinds W7).
 - *Oud plan:* het echte `next.json` zonder het veld toont losse kaarten, curl 0:30 en pushdown 1:30 zoals voorheen. Verplaatsen en vervangen werken, en het sessie-JSON heeft geen `superset`.
 
-**Nog te doen:** de hub zet het veld in het eerstvolgende plan (A, 2026-10-20). Daarna een keer in de sportschool proberen.
+**In gebruik** sinds de training van 2026-10-20.
 
 ## W17 — Trainingsduur uit afvinktijden ✅ gebouwd (2026-10-18, Opus, v0.14.0)
 
@@ -276,9 +276,26 @@ Eduard liet de impeccable-skill (pbakaus, v4.13.8; project-skill in `Workout/.cl
 
 Niet getest op de iPhone zelf, en audio en push niet opnieuw.
 
+## W22 — Oefeningnaam bij de RPE van een superset ✅ gebouwd (2026-12-17, Opus, v0.17.1)
+
+Op 15-12 stonden de RPE's van curl en pushdown omgewisseld in de sessie (gemeld door Eduard op 17-12). De code koppelt de waarde aan de juiste oefening; de twee rijen onder elkaar heetten alleen "RPE A1" en "RPE A2".
+
+- **App:** in een superset staat boven elke RPE-rij het A1/A2-label met "RPE" en de oefeningnaam; de knoppen staan daaronder over de volle breedte. Bij een vervanging loopt de naam mee tijdens het typen; zonder naam staat er "RPE vervangende oefening". Losse oefeningen houden "RPE".
+- **Contract:** ongewijzigd.
+
+**Getest** in Chromium op 375 px met curl + pushdown als superset en een losse crunch: RPE 10, 9 en 8 kwamen elk bij de juiste oefening in de sessie-JSON; de lange pushdown-naam loopt door op een tweede regel. Geen horizontale scroll, geen consolefouten. Niet getest op de iPhone zelf.
+
+## W23 — Eigen visuele stijl (gewenst, nog niet begonnen)
+
+Eduard wil een eigen visuele stijl in plaats van de GitHub Dark-kleuren (besluit 2026-12-20). Aanpak: eerst de richting kiezen en vastleggen met `/impeccable init` (PRODUCT.md en DESIGN.md), daarna pas bouwen.
+
+- Blijft donker: een lichte modus is niet nodig.
+- Datacontract en gedrag blijven gelijk, net als de winst van W21 (contrast, tikvlakken, focus, "volgende"-accent).
+- Geen framework of build-stap. Een eventueel lettertype staat lokaal in `app/` en in `APP_BESTANDEN` van `sw.js`, zodat het offline werkt.
+- Ook meenemen: `theme-color` in `index.html`, de kleuren in `manifest.webmanifest`, de iconen, en het dashboard (eigen kleuren, gegenereerd door de hub).
+
 ## W6 — Later / ideeën
 
-- Plate calculator (welke schijven op de stang).
-- Meerdere geplande sessies vooruit (`plan/` als lijstje) voor een heel weekblok.
-- Lichte modus / thema.
-- Per-machine `stap_kg` verfijnen zodra Eduard de echte stapgroottes meldt.
+- Meerdere geplande sessies vooruit (`plan/` als lijstje) voor een heel weekblok. Wellicht handig (Eduard, 2026-12-20).
+
+Geschrapt op 2026-12-20, niet nodig volgens Eduard: plate calculator, lichte modus, gewichtstappen per machine verfijnen.

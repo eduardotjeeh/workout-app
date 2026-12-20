@@ -785,6 +785,8 @@ function maakOefeningKop(oefening, oefeningIndex, label = "") {
     naam.value = oefening.naam;
     naam.addEventListener("input", () => {
       oefening.naam = naam.value;
+      const rpeNaam = document.querySelector(`[data-rpe-naam="${oefeningIndex}"]`);
+      if (rpeNaam) rpeNaam.textContent = rpeNaamTekst(oefening);
       bewaarConcept(true);
     });
     titelvak.appendChild(naam);
@@ -956,16 +958,37 @@ function verplaatsOefening(index, richting) {
   bewaarEnRender();
 }
 
+function rpeNaamTekst(oefening) {
+  return `RPE ${oefening.naam.trim() || "vervangende oefening"}`;
+}
+
 // RPE als raster van vijf kolommen (W21): alle negen waarden in beeld, ook 9
 // tot 10, zonder horizontaal scrollen dat bij elke render terugsprong.
+// In een superset staan de rijen van alle leden onder elkaar; daar staat de
+// oefeningnaam boven de knoppen (W22). Alleen "RPE A1" en "RPE A2" leidde op
+// 15-12 tot omgewisselde waarden.
 function maakRpeRij(oefening, lidLabel = "", oefeningIndex = 0) {
   const rij = document.createElement("div");
-  rij.className = "rpe-rij";
+  rij.className = lidLabel ? "rpe-rij met-naam" : "rpe-rij";
 
-  const label = document.createElement("span");
-  label.className = "eenheid";
-  label.textContent = lidLabel ? `RPE ${lidLabel}` : "RPE";
-  rij.appendChild(label);
+  if (lidLabel) {
+    const kop = document.createElement("div");
+    kop.className = "rpe-kop";
+    const badge = document.createElement("span");
+    badge.className = "superset-badge";
+    badge.textContent = lidLabel;
+    const naam = document.createElement("span");
+    naam.className = "rpe-naam";
+    naam.dataset.rpeNaam = String(oefeningIndex);
+    naam.textContent = rpeNaamTekst(oefening);
+    kop.append(badge, naam);
+    rij.appendChild(kop);
+  } else {
+    const label = document.createElement("span");
+    label.className = "eenheid";
+    label.textContent = "RPE";
+    rij.appendChild(label);
+  }
 
   const knoppen = document.createElement("div");
   knoppen.className = "rpe-knoppen";

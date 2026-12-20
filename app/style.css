@@ -407,6 +407,11 @@ button.gevaar { color: var(--fout-tekst); }
 
 .rpe-rij > .eenheid { line-height: 2.75rem; }
 
+/* W22: in een superset de oefeningnaam boven de knoppen, over de volle breedte. */
+.rpe-rij.met-naam { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.rpe-kop { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.rpe-naam { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; font-weight: 650; line-height: 1.3; }
+
 .rpe-knoppen {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
