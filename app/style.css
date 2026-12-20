@@ -212,8 +212,8 @@ main.timer-actief { padding-bottom: calc(13rem + env(safe-area-inset-bottom)); }
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s;
 }
 .stang i.start { margin-left: 8px; }
-/* Hoort bij de training, niet bij Instellingen of Dashboard. */
-body:has(#instellingen:not(.verborgen), #dashboard:not(.verborgen)) .stang { display: none; }
+/* Hoort bij de training, niet bij Instellingen. */
+body:has(#instellingen:not(.verborgen)) .stang { display: none; }
 .stang i.gedaan { background: var(--k); transform: none; }
 .stang i.overgeslagen { background: #6d6574; transform: scaleY(0.25); }
 
@@ -561,15 +561,6 @@ button.rpe-knop.actief { background: var(--k); color: var(--op-kleur); font-weig
 .banner .secundair { background: var(--actie); color: var(--op-kleur); }
 .banner .secundair:active { filter: brightness(0.85); }
 .banner .icoonknop { background: none; }
-
-#dashboard-frame {
-  width: 100%;
-  height: calc(100vh - 11rem);
-  margin-top: 0.6rem;
-  border: 0;
-  border-radius: var(--hoek-kaart);
-  background: var(--kaart);
-}
 
 .app-versie {
   margin-top: 1.75rem;

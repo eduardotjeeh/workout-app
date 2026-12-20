@@ -8,7 +8,6 @@ const OPSLAG = {
   planCache: "workout-plan-cache-v1",
   concept: "workout-actieve-sessie-v1",
   wachtrij: "workout-sync-wachtrij-v1",
-  dashboard: "workout-dashboard-v1",
 };
 
 const REPO = "workout-data";
@@ -65,9 +64,6 @@ const elementen = {
   pushMelding: document.getElementById("push-melding"),
   appVersie: document.getElementById("app-versie"),
   nieuwPlan: document.getElementById("nieuw-plan"),
-  dashboard: document.getElementById("dashboard"),
-  dashboardStatus: document.getElementById("dashboard-status"),
-  dashboardFrame: document.getElementById("dashboard-frame"),
 };
 
 async function init() {
@@ -111,11 +107,6 @@ function stelGebeurtenissenIn() {
   document.getElementById("afronden").addEventListener("click", rondSessieAf);
   document.getElementById("instellingen-open").addEventListener("click", openInstellingen);
   document.getElementById("instellingen-sluit").addEventListener("click", sluitInstellingen);
-  document.getElementById("dashboard-open").addEventListener("click", openDashboard);
-  document.getElementById("dashboard-sluit").addEventListener("click", () => {
-    elementen.dashboard.classList.add("verborgen");
-    toonHoofdscherm();
-  });
   document.getElementById("instellingen-opslaan").addEventListener("click", slaInstellingenOp);
   elementen.audioModus.addEventListener("change", slaGeluidsinstellingOp);
   document.getElementById("push-opslaan").addEventListener("click", slaPushInstellingenOp);
@@ -1555,6 +1546,8 @@ function vulGeluidsformulier() {
   audioModusKnoppen().forEach((knop) => { knop.checked = knop.value === audioModus; });
   // Restant van de keten-test uit v0.10; die diagnose heeft niemand meer nodig.
   try { localStorage.removeItem("workout-keten-diag-v1"); } catch { }
+  // Het dashboard is uit de app (W24); ruim de bewaarde kopie op.
+  try { localStorage.removeItem("workout-dashboard-v1"); } catch { }
   // "push" gebruikt geen audiosessie en blijft dus ook bruikbaar waar
   // navigator.audioSession ontbreekt (desktop, Chromium).
   if (!audioSessieBeschikbaar()) {
@@ -2281,8 +2274,7 @@ function vulInstellingenformulier() {
 }
 
 function verbergAlleSchermen() {
-  for (const scherm of [elementen.logscherm, elementen.resultaat, elementen.instellingen,
-                        elementen.dashboard, elementen.logActies]) {
+  for (const scherm of [elementen.logscherm, elementen.resultaat, elementen.instellingen, elementen.logActies]) {
     scherm.classList.add("verborgen");
   }
 }
@@ -2305,39 +2297,6 @@ function openInstellingen() {
 function sluitInstellingen() {
   elementen.instellingen.classList.add("verborgen");
   toonHoofdscherm();
-}
-
-async function openDashboard() {
-  verbergAlleSchermen();
-  elementen.dashboard.classList.remove("verborgen");
-
-  const cache = leesJson(OPSLAG.dashboard);
-  if (cache?.html) {
-    elementen.dashboardFrame.srcdoc = cache.html;
-    elementen.dashboardStatus.textContent = `Versie van ${cache.opgehaald}`;
-  }
-
-  const instellingen = leesInstellingen();
-  if (!instellingen) {
-    if (!cache) elementen.dashboardStatus.textContent = "Stel eerst GitHub in bij Instellingen om het dashboard op te halen.";
-    return;
-  }
-  elementen.dashboardStatus.textContent = cache ? `Versie van ${cache.opgehaald} · bijwerken…` : "Dashboard ophalen…";
-  try {
-    const antwoord = await githubFetch(instellingen, "dashboard.html");
-    if (!antwoord.ok) throw await githubFout(antwoord, "Dashboard ophalen mislukt");
-    const inhoud = await leesContentsTekst(antwoord);
-    const opgehaald = formatLokaleDatumtijd().slice(0, 16).replace("T", " ");
-    schrijfJson(OPSLAG.dashboard, { html: inhoud, opgehaald });
-    elementen.dashboardFrame.srcdoc = inhoud;
-    elementen.dashboardStatus.textContent = `Bijgewerkt ${opgehaald}`;
-  } catch (fout) {
-    if (cache?.html) {
-      elementen.dashboardStatus.textContent = `Offline · versie van ${cache.opgehaald}`;
-    } else {
-      elementen.dashboardStatus.textContent = veiligeFoutmelding(fout);
-    }
-  }
 }
 
 function leesInstellingen() {

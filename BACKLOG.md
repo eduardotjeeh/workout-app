@@ -311,6 +311,14 @@ Niet getest op de iPhone zelf, en audio en push niet opnieuw. Daar nalopen: "102
 
 **Niet gedaan:** het dashboard in deze stijl. Eduard gebruikt het niet (2026-12-20).
 
+## W24 — Dashboard uit de app ✅ gebouwd (2026-12-20, Opus, v0.19.0)
+
+Eduard gebruikt het dashboard niet. De knop bovenin, het scherm en het ophalen van `dashboard.html` zijn weg; de app ruimt de bewaarde kopie op de telefoon zelf op. Datacontract, plan en sessies zijn ongewijzigd.
+
+In de hub blijft `scripts/dashboard.py` bestaan: `planvergelijking.py` gebruikt er de vergelijking met de vorige keer van.
+
+**Getest** in Chromium op 390 px: afvinken, afronden, instellingen openen en sluiten, bewaarde kopie opgeruimd, geen consolefouten. Niet getest op de iPhone zelf.
+
 ## W6 — Later / ideeën
 
 - Meerdere geplande sessies vooruit (`plan/` als lijstje) voor een heel weekblok. Wellicht handig (Eduard, 2026-12-20).

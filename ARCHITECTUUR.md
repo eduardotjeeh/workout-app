@@ -19,7 +19,7 @@ Gezondheid-hub (Claude)                workout-data (privé)              iPhone
 
 De hub pusht en pullt via git; de app via de Contents API (`GET/PUT /repos/{owner}/workout-data/contents/...`).
 
-Naast plan en sessies publiceert de hub ook `dashboard.html` (zelfstandig HTML-bestand, gegenereerd door `Gezondheid/scripts/dashboard.py`) in de root van `workout-data`; de app toont dat via de dashboardknop (staafdiagram-icoon) in een sandboxed iframe, met localStorage-cache voor offline.
+De hub zet ook `dashboard.html` in de root van `workout-data`. De app gebruikt dat bestand sinds v0.19.0 (W24) niet meer.
 
 ## Datacontract
 
