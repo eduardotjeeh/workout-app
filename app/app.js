@@ -101,6 +101,7 @@ function stelGebeurtenissenIn() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") vraagWakeLock();
   });
+  elementen.stang.addEventListener("click", naarVolgendeSet);
   document.getElementById("timer-stop").addEventListener("click", stopTimer);
   document.getElementById("timer-plus").addEventListener("click", () => verlengTimer(30));
   document.getElementById("oefening-toevoegen").addEventListener("click", voegOefeningToe);
@@ -629,8 +630,24 @@ function werkStangBij() {
   while (stang.children.length < schijven.length) stang.appendChild(document.createElement("i"));
   schijven.forEach((klasse, index) => { stang.children[index].className = klasse; });
   const gedaan = plan.oefeningen.flatMap((oefening) => oefening.sets).filter((set) => set.status === "gedaan").length;
-  stang.setAttribute("aria-label", `${gedaan} van ${schijven.length} sets gedaan`);
+  const stand = `${gedaan} van ${schijven.length} sets gedaan`;
+  const nogOpen = plan.oefeningen.some((oefening) => oefening.sets.some((set) => set.status === "open"));
+  const afgerond = !elementen.resultaat.classList.contains("verborgen");
+  stang.disabled = afgerond;
+  stang.setAttribute("aria-label", afgerond ? stand : `${stand}, naar ${nogOpen ? "de volgende set" : "de sessienotitie"}`);
   stang.classList.toggle("verborgen", schijven.length === 0);
+}
+
+// Tik op de stang (W25): terug naar de set die aan de beurt is, dezelfde die in
+// de lijst als "volgende" oplicht. Staat er niets meer open, dan is de
+// sessienotitie het eerstvolgende om in te vullen; die krijgt geen focus, want
+// dan springt het toetsenbord open.
+function naarVolgendeSet() {
+  const set = elementen.oefeningen.querySelector(".set.volgende");
+  const rustig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (set ?? elementen.sessieNotitie).scrollIntoView({ block: "center", behavior: rustig ? "auto" : "smooth" });
+  // VoiceOver en toetsenbord gaan mee; bij een gewone tik is dit niet te zien.
+  set?.querySelector(".vink")?.focus({ preventScroll: true });
 }
 
 // Vaste sleutel per bedieningselement, zodat renderOefeningen de focus na het
@@ -2017,12 +2034,12 @@ async function rondSessieAf() {
 
   localStorage.removeItem(OPSLAG.concept);
   stopTimer();
-  werkStangBij();
   toonVergelijking();
   elementen.sessieJson.textContent = JSON.stringify(sessie, null, 2);
   elementen.logscherm.classList.add("verborgen");
   elementen.resultaat.classList.remove("verborgen");
   elementen.logActies.classList.add("verborgen");
+  werkStangBij();
   werkSyncStatusBij();
   await synchroniseerWachtrij();
   bezigMetAfronden = false;

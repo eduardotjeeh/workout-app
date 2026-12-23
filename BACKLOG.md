@@ -319,6 +319,17 @@ In de hub blijft `scripts/dashboard.py` bestaan: `planvergelijking.py` gebruikt 
 
 **Getest** in Chromium op 390 px: afvinken, afronden, instellingen openen en sluiten, bewaarde kopie opgeruimd, geen consolefouten. Niet getest op de iPhone zelf.
 
+## W25 — De stang blijft in beeld, tik gaat naar de volgende set ✅ gebouwd (2026-12-23, Opus, v0.20.0)
+
+Uit de sessienotitie van 21-12 ("Progressbar meerscroll?"), door Eduard aangevuld op 23-12. Dit is de keuze die bij W23 open bleef.
+
+- **In beeld:** de stang staat buiten de header en blijft bovenin plakken tijdens het scrollen. Hij kost 46 px hoogte; de schijven zijn daarvoor 32 px hoog in plaats van 40.
+- **Tik:** de lijst scrollt naar de set die als "volgende" oplicht, midden in het zichtbare deel tussen de stang en de rusttimer. Staat er niets meer open, dan gaat hij naar de sessienotitie, zonder het toetsenbord te openen. Op het resultaatscherm doet de stang niets.
+- **Toegankelijkheid:** de stang is nu een knop en leest "4 van 19 sets gedaan, naar de volgende set". VoiceOver en toetsenbord landen op de vink van die set. Bij verminderde beweging springt de lijst zonder animatie.
+- **Contract:** ongewijzigd.
+
+**Getest** in Chromium op 390 en 375 px (met nagebootste statusbalk) en 1024 px, met een plan van 19 sets en een superset: vast bovenin, de sprong met en zonder rusttimer, in de superset en met alles afgevinkt, instellingen open en dicht, herladen midden in de sessie, afronden en een nieuwe sessie. Geen horizontale scroll, geen consolefouten. Niet getest op de iPhone zelf.
+
 ## W6 — Later / ideeën
 
 - Meerdere geplande sessies vooruit (`plan/` als lijstje) voor een heel weekblok. Wellicht handig (Eduard, 2026-12-20).

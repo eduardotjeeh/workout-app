@@ -62,6 +62,8 @@ Trainen met gekleurde halterschijven. Elke oefening heeft een eigen schijfkleur 
 
 Het ene herkenbare element, bovenin. Eén schijf per werkset, met wat ruimte tussen oefeningen. Laag is nog te doen, volle hoogte is gedaan, plat en grijs is overgeslagen. Opwarmsets tellen niet mee.
 
+Hij blijft bovenin staan tijdens het scrollen (W25) en is één knop: een tik brengt de volgende set in beeld, of de sessienotitie als er niets meer open staat. De schijven zelf zijn geen losse knoppen; daar zijn ze te smal voor.
+
 ## Beweging
 
 Alleen om een toestand te laten zien: de schijf die omhoog komt op de stang, de timerbalk en het oplichten van de syncstatus. Geen animatie op de setlijst: die wordt bij elke tik opnieuw opgebouwd. `prefers-reduced-motion` zet alles uit.

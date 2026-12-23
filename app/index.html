@@ -22,9 +22,11 @@
       </div>
     </div>
     <button id="sync-status" type="button" class="sync-status" aria-live="polite">Sync controleren…</button>
-    <!-- W23: één schijf per werkset; gevuld door werkStangBij in app.js. -->
-    <div id="stang" class="stang verborgen" role="img"></div>
   </header>
+
+  <!-- W23: één schijf per werkset; gevuld door werkStangBij in app.js. Staat
+       buiten de header, zodat hij tijdens het scrollen bovenin blijft (W25). -->
+  <button id="stang" type="button" class="stang verborgen"></button>
 
   <main>
     <section id="logscherm">

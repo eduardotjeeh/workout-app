@@ -75,7 +75,7 @@ button {
 button:active:not(:disabled) { filter: brightness(1.2); }
 button:disabled { opacity: 0.55; cursor: default; }
 
-header { padding: 1rem var(--marge) 0.75rem; }
+header { padding: 1rem var(--marge) 0.35rem; }
 
 .bovenbalk,
 .sectiekop,
@@ -182,21 +182,44 @@ main.timer-actief { padding-bottom: calc(13rem + env(safe-area-inset-bottom)); }
 .icoon.dik { stroke-width: 3.2; }
 
 /* De stang (W23): elke werkset is een schijf. Wat nog moet is laag en stil, wat
-   gedaan is staat op volle hoogte in de kleur van de oefening. */
+   gedaan is staat op volle hoogte in de kleur van de oefening. Hij blijft
+   bovenin staan tijdens het scrollen; een tik gaat naar de volgende set (W25). */
 .stang {
-  position: relative;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 2.5rem;
-  margin-top: 0.75rem;
+  width: 100%;
+  height: 2.9rem;
+  padding: 0.45rem var(--marge);
+  background: var(--achtergrond);
 }
+/* Dekt de strook achter de statusbalk af, anders schuift de lijst daar zichtbaar
+   boven de stang langs. Zonder inset is dit niets. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: env(safe-area-inset-top);
+  background: var(--achtergrond);
+}
+/* Op het resultaatscherm is er geen set om naartoe te gaan. */
+.stang:disabled { opacity: 1; }
+/* Bij de sprong komt de set midden in het zichtbare deel: onder de stang, boven
+   de balk met de rusttimer. */
+.set.volgende { scroll-margin: 2.9rem 0 6rem; }
+.timer-actief .set.volgende { scroll-margin-bottom: 13rem; }
 .stang::before {
   content: "";
   position: absolute;
   top: calc(50% - 3px);
-  right: 0;
-  left: 0;
+  right: var(--marge);
+  left: var(--marge);
   height: 6px;
   border-radius: var(--rond);
   background: #6d6574;
@@ -724,7 +747,5 @@ footer {
 }
 
 @media (min-width: 680px) {
-  header,
-  main,
-  footer { padding-right: max(1rem, calc((100vw - 640px) / 2)); padding-left: max(1rem, calc((100vw - 640px) / 2)); }
+  :root { --marge: max(1rem, calc((100vw - 640px) / 2)); }
 }
